@@ -1,6 +1,3 @@
-# -*- mode: ruby -*-
-# vi: set ft=ruby :
-
 # ============================================================
 #  Entorno de Pre-Producción — MiniMarket
 #  Ubuntu 24.04 | Node.js 20 | Supabase (sin BD local)

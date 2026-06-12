@@ -10,6 +10,9 @@ let googleMapsScriptLoaded = false
 export default function DeliveryModal({ reparto, onClose, onDelivered }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
+  const destinationMarkerRef = useRef(null)
+  const currentMarkerRef = useRef(null)
+  const polylineInstanceRef = useRef(null)
   const [currentLocation, setCurrentLocation] = useState(null)
   const [distance, setDistance] = useState(null)
   const [duration, setDuration] = useState(null)
@@ -120,49 +123,59 @@ export default function DeliveryModal({ reparto, onClose, onDelivered }) {
     if (!mapRef.current || !currentLocation || !window.google?.maps) return
 
     try {
-      // Limpiar mapa anterior si existe
-      if (mapInstance.current) {
-        mapInstance.current = null
-      }
-
       const deliveryLocation = {
         lat: parseFloat(reparto.venta?.latitud) || -17.3895,
         lng: parseFloat(reparto.venta?.longitud) || -66.1568,
       }
 
-      mapInstance.current = new window.google.maps.Map(mapRef.current, {
-        zoom: 15,
-        center: deliveryLocation,
-        mapTypeControl: false,
-        fullscreenControl: false,
-      })
+      // Crear el mapa solo si no existe
+      if (!mapInstance.current) {
+        mapInstance.current = new window.google.maps.Map(mapRef.current, {
+          zoom: 15,
+          center: deliveryLocation,
+          mapTypeControl: false,
+          fullscreenControl: false,
+        })
+      }
 
       // Marcador de destino
-      new window.google.maps.Marker({
-        position: deliveryLocation,
-        map: mapInstance.current,
-        title: 'Punto de entrega',
-        icon: 'http://maps.google.com/mapfiles/ms/icons/green-dot.png',
-      })
+      if (destinationMarkerRef.current) {
+        destinationMarkerRef.current.setPosition(deliveryLocation)
+      } else {
+        destinationMarkerRef.current = new window.google.maps.Marker({
+          position: deliveryLocation,
+          map: mapInstance.current,
+          title: 'Punto de entrega',
+          icon: 'http://maps.google.com/mapfiles/ms/icons/green-dot.png',
+        })
+      }
 
       // Marcador de ubicación actual
-      new window.google.maps.Marker({
-        position: currentLocation,
-        map: mapInstance.current,
-        title: 'Tu ubicación',
-        icon: 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png',
-      })
+      if (currentMarkerRef.current) {
+        currentMarkerRef.current.setPosition(currentLocation)
+      } else {
+        currentMarkerRef.current = new window.google.maps.Marker({
+          position: currentLocation,
+          map: mapInstance.current,
+          title: 'Tu ubicación',
+          icon: 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+        })
+      }
 
       // Polyline con ruta de OSRM
       const polylinePath = routeCoordinates || [currentLocation, deliveryLocation]
-      new window.google.maps.Polyline({
-        path: polylinePath,
-        geodesic: !routeCoordinates, // Solo geodésico si no tenemos ruta real
-        strokeColor: '#FF0000',
-        strokeOpacity: 0.7,
-        strokeWeight: 3,
-        map: mapInstance.current,
-      })
+      if (polylineInstanceRef.current) {
+        polylineInstanceRef.current.setPath(polylinePath)
+      } else {
+        polylineInstanceRef.current = new window.google.maps.Polyline({
+          path: polylinePath,
+          geodesic: !routeCoordinates, // Solo geodésico si no tenemos ruta real
+          strokeColor: '#FF0000',
+          strokeOpacity: 0.7,
+          strokeWeight: 3,
+          map: mapInstance.current,
+        })
+      }
 
       // Ajustar zoom
       const bounds = new window.google.maps.LatLngBounds()
@@ -171,8 +184,7 @@ export default function DeliveryModal({ reparto, onClose, onDelivered }) {
       mapInstance.current.fitBounds(bounds)
     } catch (error) {
       console.error('Error initializing map:', error)
-      // No lanzar error para evitar que se reinicie la página
-      if (mapRef.current) {
+      if (mapRef.current && !mapInstance.current) {
         mapRef.current.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#999;font-size:14px;">Mapa no disponible - Habilita Billing en Google Cloud</div>'
       }
     }

@@ -16,14 +16,14 @@ export default function RepartosTab({ profile, notificaciones, onMarkAsRead }) {
 
   useEffect(() => {
     loadRepartos()
-    // Recargar cada 10 segundos
-    const interval = setInterval(loadRepartos, 10000)
+    // Recargar cada 10 segundos de forma silenciosa para no deshabilitar la interfaz ni desmostar modales
+    const interval = setInterval(() => loadRepartos(true), 10000)
     return () => clearInterval(interval)
   }, [profile?.id_empleado, filterStatus])
 
-  const loadRepartos = async () => {
+  const loadRepartos = async (isSilent = false) => {
     try {
-      setLoading(true)
+      if (!isSilent) setLoading(true)
       let query = supabase
         .from('reparto')
         .select(`
@@ -66,7 +66,7 @@ export default function RepartosTab({ profile, notificaciones, onMarkAsRead }) {
       console.error('Error loading repartos:', error)
       toast.error('Error al cargar los repartos')
     } finally {
-      setLoading(false)
+      if (!isSilent) setLoading(false)
     }
   }
 
