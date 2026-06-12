@@ -98,16 +98,18 @@
     # BLOQUE 4: Clonar repositorio desde GitHub
     # ----------------------------------------------------------
 
-    - name: Crear directorio base de la aplicación
+    - name: Limpiar directorio de app si ya existe (para re-provision)
       file:
-        path: "{{ item }}"
+        path: "{{ app_dir }}"
+        state: absent
+
+    - name: Crear directorio base de la aplicación (solo el raíz, vacío)
+      file:
+        path: "{{ app_dir }}"
         state: directory
         owner: vagrant
         group: vagrant
         mode: '0755'
-      loop:
-        - "{{ app_dir }}"
-        - "{{ server_dir }}"
 
     - name: Clonar repositorio MiniMarket desde GitHub
       git:
@@ -115,7 +117,16 @@
         dest:    "{{ app_dir }}"
         version: main
         force:   yes
+        update:  yes
       become_user: vagrant
+
+    - name: Crear directorio del servidor Express (después del clone)
+      file:
+        path: "{{ server_dir }}"
+        state: directory
+        owner: vagrant
+        group: vagrant
+        mode: '0755'
 
     # ----------------------------------------------------------
     # BLOQUE 5: Configurar variables de entorno (Supabase)
