@@ -26,7 +26,8 @@ dist-ssr/
 *.sln
 *.sw?
 
-# Vagrant
+# Vagrant (estado interno de la VM, no subir)
+infra/.vagrant/
 .vagrant/
 
 # Logs
